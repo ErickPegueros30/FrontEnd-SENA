@@ -53,15 +53,19 @@
           <div class="form-container">
             <div class="form-header">
               <span class="section-eyebrow">Recuperación</span>
-              <h1 class="form-title">Restablecer Contraseña</h1>
+              <h1 class="form-title">
+                {{ resetToken ? 'Crear nueva contraseña' : 'Restablecer Contraseña' }}
+              </h1>
               <div class="title-underline centered"></div>
               <p class="form-subtitle">
-                Ingresa tu correo electrónico registrado para recibir un enlace de recuperación
+                {{ resetToken
+                  ? 'Elige una nueva contraseña para tu cuenta.'
+                  : 'Ingresa tu correo electrónico registrado para recibir un enlace de recuperación' }}
               </p>
             </div>
 
             <!-- Paso 1: Solicitar enlace -->
-            <form v-if="!emailSent" @submit.prevent="handleRecover" class="recover-form">
+            <form v-if="!resetToken && !emailSent" @submit.prevent="handleRecover" class="recover-form">
               <div class="form-group">
                 <label for="email" class="form-label">
                   <i class="bi bi-envelope"></i>
@@ -110,15 +114,90 @@
               </div>
             </form>
 
-            <!-- Paso 2: Confirmación de envío -->
+            <form v-else-if="resetToken && !resetComplete" @submit.prevent="handleReset" class="recover-form">
+              <div class="form-group">
+                <label for="new-password" class="form-label">
+                  <i class="bi bi-lock"></i>
+                  <span>Nueva contraseña</span>
+                </label>
+                <input
+                  id="new-password"
+                  v-model="password"
+                  type="password"
+                  class="form-input"
+                  :class="{ 'input-error': error }"
+                  autocomplete="new-password"
+                  minlength="8"
+                  maxlength="64"
+                  required
+                  @input="clearError"
+                >
+              </div>
+              <div class="form-group">
+                <label for="confirm-password" class="form-label">
+                  <i class="bi bi-lock-fill"></i>
+                  <span>Confirmar contraseña</span>
+                </label>
+                <input
+                  id="confirm-password"
+                  v-model="confirmPassword"
+                  type="password"
+                  class="form-input"
+                  :class="{ 'input-error': error }"
+                  autocomplete="new-password"
+                  required
+                  @input="clearError"
+                >
+              </div>
+              <div v-if="error" class="error-message">
+                <i class="bi bi-exclamation-circle"></i>
+                {{ error }}
+              </div>
+              <button type="submit" class="btn-submit" :disabled="isLoading">
+                <template v-if="isLoading">
+                  <span class="spinner"></span>
+                  Guardando contraseña...
+                </template>
+                <template v-else>
+                  <span>Guardar nueva contraseña</span>
+                  <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="5" y1="12" x2="19" y2="12"/>
+                    <polyline points="12 5 19 12 12 19"/>
+                  </svg>
+                </template>
+              </button>
+              <div class="back-section">
+                <router-link to="/recuperar-contrasena" class="back-link">
+                  Solicitar otro enlace
+                </router-link>
+              </div>
+            </form>
+
+            <div v-else-if="resetComplete" class="success-state">
+              <div class="success-icon">
+                <i class="bi bi-check-circle"></i>
+              </div>
+              <h3 class="success-title">Contraseña actualizada</h3>
+              <p class="success-message">
+                Ya puedes iniciar sesión con tu nueva contraseña.
+              </p>
+              <div class="success-actions">
+                <router-link to="/login" class="back-link-secondary">
+                  <i class="bi bi-arrow-left"></i>
+                  Ir al inicio de sesión
+                </router-link>
+              </div>
+            </div>
+
+            <!-- Confirmación de envío -->
             <div v-else class="success-state">
               <div class="success-icon">
                 <i class="bi bi-envelope-check"></i>
               </div>
               <h3 class="success-title">¡Enlace Enviado!</h3>
               <p class="success-message">
-                Hemos enviado un enlace de recuperación a <strong>{{ email }}</strong>.
-                Por favor revisa tu bandeja de entrada y sigue las instrucciones.
+                Si <strong>{{ email }}</strong> está registrado, recibirás un enlace de recuperación.
+                Revisa tu bandeja de entrada y la carpeta de spam.
               </p>
               <p class="success-note">
                 Si no encuentras el correo, revisa tu carpeta de spam o solicita uno nuevo.
@@ -171,16 +250,23 @@
 
 <script setup lang="ts">
 import { ref, computed, type Ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { useTheme } from '@/composables/useTheme'
+import { API_BASE } from '@/config/api'
 
 type ToastType = 'success' | 'info' | 'warning' | 'error'
 
 const { currentTheme } = useTheme()
+const route = useRoute()
 
 const email = ref('')
+const password = ref('')
+const confirmPassword = ref('')
 const error = ref('')
 const isLoading = ref(false)
 const emailSent = ref(false)
+const resetComplete = ref(false)
+const resetToken = computed(() => typeof route.query.token === 'string' ? route.query.token : '')
 
 // Toast
 const showToast = ref(false)
@@ -239,14 +325,62 @@ const handleRecover = async () => {
   isLoading.value = true
 
   try {
-    // Simulación de envío - Reemplazar con llamada real a la API
-    await new Promise(resolve => setTimeout(resolve, 1500))
+    const resp = await fetch(`${API_BASE}/api/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ correo: email.value.trim().toLowerCase() })
+    })
+    const data = await resp.json().catch(() => ({}))
+    if (!resp.ok) {
+      throw new Error(data.message || 'No fue posible enviar el enlace.')
+    }
 
     emailSent.value = true
-    displayToast('Enlace de recuperación enviado exitosamente', 'success')
+    displayToast(data.message || 'Si el correo está registrado, recibirás un enlace.', 'success')
 
   } catch (e) {
-    displayToast('Error al enviar el enlace. Intenta nuevamente más tarde.', 'error')
+    const message = e instanceof Error ? e.message : 'Error al enviar el enlace. Intenta nuevamente más tarde.'
+    displayToast(message, 'error')
+  } finally {
+    isLoading.value = false
+  }
+}
+
+const handleReset = async () => {
+  error.value = ''
+  const passwordRulesValid =
+    password.value.length >= 8 &&
+    password.value.length <= 64 &&
+    /[a-z]/.test(password.value) &&
+    /[A-Z]/.test(password.value) &&
+    /\d/.test(password.value) &&
+    /[@$!%*?&.#-]/.test(password.value)
+
+  if (!passwordRulesValid) {
+    error.value = 'Usa de 8 a 64 caracteres, con mayúscula, minúscula, número y carácter especial.'
+    return
+  }
+  if (password.value !== confirmPassword.value) {
+    error.value = 'Las contraseñas no coinciden.'
+    return
+  }
+
+  isLoading.value = true
+  try {
+    const resp = await fetch(`${API_BASE}/api/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: resetToken.value, contrasena: password.value })
+    })
+    const data = await resp.json().catch(() => ({}))
+    if (!resp.ok) {
+      throw new Error(data.message || 'No fue posible restablecer la contraseña.')
+    }
+    resetComplete.value = true
+    displayToast('La contraseña se actualizó correctamente.', 'success')
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'No fue posible restablecer la contraseña.'
+    displayToast(error.value, 'error')
   } finally {
     isLoading.value = false
   }

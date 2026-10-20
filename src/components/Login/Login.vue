@@ -337,7 +337,10 @@ const handleLogin = async () => {
     const body = await resp.json().catch(() => ({}))
     if (!resp.ok) {
       const msg = body.message || 'Credenciales inválidas'
-      if (resp.status === 403 || (msg && /deshabilit/i.test(String(msg)))) {
+      if (body.code === 'EMAIL_NOT_VERIFIED') {
+        showToast(msg, 'warning')
+        router.push({ name: 'verificar', query: { email: form.value.email.trim().toLowerCase() } })
+      } else if (resp.status === 403 || (msg && /deshabilit/i.test(String(msg)))) {
         blockedMessage.value = 'Tu cuenta ha sido deshabilitada. Contacta al administrador.'
         const blocked = (body.data && body.data.user && (body.data.user.correo || body.data.user.email)) || form.value.email
         blockedEmail.value = blocked ? String(blocked).toLowerCase() : null

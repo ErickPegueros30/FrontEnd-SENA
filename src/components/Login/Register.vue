@@ -61,7 +61,7 @@
               </p>
             </div>
 
-            <form @submit.prevent="handleRegister" class="register-form">
+            <form v-if="!registrationComplete" @submit.prevent="handleRegister" class="register-form">
               <!-- Nombre -->
               <div class="form-group">
                 <label for="name" class="form-label">
@@ -270,6 +270,29 @@
               </div>
             </form>
 
+            <div v-else class="registration-success">
+              <div class="registration-success-icon">
+                <i :class="registrationEmailSent ? 'bi bi-envelope-check' : 'bi bi-exclamation-circle'"></i>
+              </div>
+              <h2>{{ registrationEmailSent ? 'Revisa tu correo' : 'Cuenta creada' }}</h2>
+              <p v-if="registrationEmailSent">
+                Enviamos un enlace de verificación a <strong>{{ form.email }}</strong>.
+                Confirma tu correo antes de iniciar sesión.
+              </p>
+              <template v-else>
+                <p>No fue posible enviar el enlace a <strong>{{ form.email }}</strong>.</p>
+                <router-link
+                  class="registration-resend-link"
+                  :to="{ name: 'verificar', query: { email: form.email } }"
+                >
+                  Ir a reenviar el correo de verificación
+                </router-link>
+              </template>
+              <router-link to="/login" class="login-link">
+                Volver al inicio de sesión
+              </router-link>
+            </div>
+
             <!-- Security Info -->
             <div class="security-info">
               <div class="security-item">
@@ -305,7 +328,6 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, type Ref } from 'vue'
-import { useRouter } from 'vue-router'
 
 type ToastType = 'success' | 'info' | 'warning' | 'error'
 
@@ -318,7 +340,6 @@ interface RegisterForm {
   confirmPassword: string
 }
 
-const router = useRouter()
 const { currentTheme } = useTheme()
 
 const form = ref<RegisterForm>({
@@ -333,6 +354,8 @@ const form = ref<RegisterForm>({
 const errors = ref<Record<string, string>>({})
 const isLoading = ref(false)
 const showPassword = ref(false)
+const registrationComplete = ref(false)
+const registrationEmailSent = ref(false)
 
 // Toast
 const showToast = ref(false)
@@ -451,13 +474,26 @@ const handleRegister = async () => {
       body: JSON.stringify(payload),
     })
 
+    const body = await resp.json().catch(() => ({}))
+
     if (resp.ok) {
-      displayToast('Usuario creado exitosamente. Redirigiendo...', 'success')
-      setTimeout(() => router.push('/login'), 1500)
+      registrationComplete.value = true
+      registrationEmailSent.value = body.emailSent === true
+      displayToast(
+        registrationEmailSent.value
+          ? 'Cuenta creada. Revisa tu correo para verificarla.'
+          : 'La cuenta se creó, pero no se pudo enviar el correo.',
+        registrationEmailSent.value ? 'success' : 'warning'
+      )
       return
     }
 
-    const body = await resp.json().catch(() => ({}))
+    if (body.accountCreated) {
+      registrationComplete.value = true
+      registrationEmailSent.value = false
+      displayToast(body.message || 'Cuenta creada, pero no se pudo enviar el correo.', 'warning')
+      return
+    }
 
     if (resp.status === 409) {
       errors.value.email = body.message || 'Correo ya registrado'
@@ -718,6 +754,37 @@ onMounted(() => {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
+}
+
+.registration-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 2rem 0;
+  text-align: center;
+  color: var(--sena-text);
+}
+
+.registration-success-icon {
+  color: var(--sena-green);
+  font-size: 3rem;
+}
+
+.registration-success h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.registration-success p {
+  margin: 0;
+  color: var(--sena-muted);
+  line-height: 1.6;
+}
+
+.registration-resend-link {
+  color: var(--sena-green);
+  font-weight: 600;
 }
 
 .form-group {

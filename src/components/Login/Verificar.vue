@@ -277,7 +277,7 @@ const resendVerification = async () => {
     const resp = await fetch(`${API_BASE}/api/resend-verification`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email })
+      body: JSON.stringify({ correo: email })
     })
 
     if (resp.ok) {
@@ -311,7 +311,9 @@ onMounted(() => {
     setTimeout(() => verifyEmail(token), 1500)
   } else {
     status.value = 'error'
-    errorMessage.value = 'No se proporcionó un token de verificación válido'
+    errorMessage.value = email
+      ? 'Tu cuenta está pendiente de verificación. Solicita que te enviemos un nuevo enlace.'
+      : 'No se proporcionó un token de verificación válido'
   }
 })
 </script>
