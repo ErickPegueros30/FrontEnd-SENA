@@ -934,6 +934,7 @@ const getApiErrorMessage = async (resp: Response): Promise<string> => {
   if (responseText) {
     try {
       const body = JSON.parse(responseText)
+      if (body.message && body.error) return `${body.message}: ${body.error}`
       if (body.message) return body.message
       if (body.error) return body.error
     } catch {
