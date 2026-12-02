@@ -5,7 +5,7 @@
     <section class="ensayos-hero">
       <div class="container">
         <div class="hero-content">
-          <h1 class="hero-title">Programa de Ensayos de Aptitud 2026</h1>
+          <h1 class="hero-title">Programa de Ensayos de Aptitud 2027</h1>
           <div class="hero-line"></div>
         </div>
       </div>

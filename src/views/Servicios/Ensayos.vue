@@ -77,14 +77,14 @@
             <div class="country-doc-content">
               <div class="country-doc-header">
                 <img src="https://flagcdn.com/w80/mx.png" alt="México" class="country-flag-large" />
-                <span class="country-doc-badge">SENA 2026</span>
+                <span class="country-doc-badge">SENA 2027</span>
               </div>
               <h3 class="country-doc-title">Programa Nacional México</h3>
-              <p class="country-doc-description">Documento oficial con el programa nacional de actividades y lineamientos SENA México 2026.</p>
+              <p class="country-doc-description">Documento oficial con el programa nacional de actividades y lineamientos SENA México 2027.</p>
               <div class="country-doc-meta">
-                <span><i class="bi bi-file-earmark-text"></i> 12 páginas</span>
-                <span><i class="bi bi-hdd"></i> 1.2 MB</span>
-                <span><i class="bi bi-calendar3"></i> 2026</span>
+                <span><i class="bi bi-file-earmark-text"></i> 24 páginas</span>
+                <span><i class="bi bi-hdd"></i> 1.48 MB</span>
+                <span><i class="bi bi-calendar3"></i> 2027</span>
               </div>
               <button class="country-doc-btn" @click="openPdfModal(mexicoDoc)">
                 <i class="bi bi-eye-fill"></i>
@@ -342,15 +342,15 @@ const technicalFeatures = [
 
 const mexicoDoc: Document = {
   id: 1,
-  title: 'Programa Nacional México SENA 2026',
-  code: 'PN-MX-2026',
-  description: 'Documento oficial con el programa nacional de actividades y lineamientos SENA México 2026.',
+  title: 'Programa Nacional México SENA 2027',
+  code: 'PN-MX-2027',
+  description: 'Documento oficial con el programa nacional de actividades y lineamientos SENA México 2027.',
   version: '1.0',
-  date: '2026-01-01',
+  date: '2027-01-01',
   pages: 12,
   size: '1.2 MB',
-  url: '/pdf/PROGRAMA NACIONAL MEXICO SENA 2026.pdf',
-  downloadUrl: '/pdf/PROGRAMA NACIONAL MEXICO SENA 2026.pdf',
+  url: '/pdf/Programas2027/Programa_Nacional_2027.pdf',
+  downloadUrl: '/pdf/Programas2027/Programa_Nacional_2027.pdf',
   icon: 'bi bi-file-earmark-pdf'
 }
 
@@ -371,28 +371,28 @@ const colombiaDoc: Document = {
 const programaDocuments: Document[] = [
   {
     id: 200,
-    title: 'Programa Agua SENA 2026',
-    code: 'PROG-AGUA-2026',
-    description: 'Programa de ensayos y actividades para agua - SENA 2026',
+    title: 'Programa Agua SENA 2027',
+    code: 'PROG-AGUA-2027',
+    description: 'Programa de ensayos y actividades para agua - SENA 2027',
     version: '1.0',
-    date: '2026-01-01',
+    date: '2027-01-01',
     pages: 0,
     size: 'N/A',
-    url: '/pdf/PROGRAMA AGUA SENA 2026.pdf',
-    downloadUrl: '/pdf/PROGRAMA AGUA SENA 2026.pdf',
+    url: '/pdf/Programas2027/PROGRAMA AGUA SENA 2027.pdf',
+    downloadUrl: '/pdf/Programas2027/PROGRAMA AGUA SENA 2027.pdf',
     icon: new URL('../../image/icons/Servicios/Black/Agua.svg', import.meta.url).href, iconWhite: new URL('../../image/icons/Servicios/White/Agua-White.svg', import.meta.url).href
   },
   {
     id: 201,
-    title: 'Programa Alimentos SENA 2026',
-    code: 'PROG-ALIM-2026',
-    description: 'Programa de ensayos y actividades para alimentos - SENA 2026',
+    title: 'Programa Alimentos SENA 2027',
+    code: 'PROG-ALIM-2027',
+    description: 'Programa de ensayos y actividades para alimentos - SENA 2027',
     version: '1.0',
-    date: '2026-01-01',
+    date: '2027-01-01',
     pages: 0,
     size: 'N/A',
-    url: '/pdf/PROGRAMA ALIM SENA 2026.pdf',
-    downloadUrl: '/pdf/PROGRAMA ALIM SENA 2026.pdf',
+    url: '/pdf/Programas2027/PROGRAMA ALIM SENA 2027.pdf',
+    downloadUrl: '/pdf/Programas2027/Programas2027/PROGRAMA ALIM SENA 2027.pdf',
     icon: new URL('../../image/icons/Servicios/Black/Alimentos.svg', import.meta.url).href, iconWhite: new URL('../../image/icons/Servicios/White/Alimentos-White.svg', import.meta.url).href
   }
 ]
