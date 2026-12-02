@@ -101,9 +101,9 @@
                     <div class="descripcion-cell">
                       <button
                         class="btn-generalidades"
-                        :disabled="!programa.disponible"
-                        :class="{ 'btn-muted': !programa.disponible }"
-                        @click="programa.disponible && openGeneralModal(programa)"
+                        :disabled="!programa.disponible || !hasGeneralidades(programa)"
+                        :class="{ 'btn-muted': !programa.disponible || !hasGeneralidades(programa) }"
+                        @click="programa.disponible && hasGeneralidades(programa) && openGeneralModal(programa)"
                       >
                         Generalidades
                       </button>
@@ -491,6 +491,8 @@ interface Programa {
      que no estaban declarados: provocaban 40+ errores TS2339/TS2551. */
   categoria?: string | number
   id?: string | number
+  generalidades?: string | null
+  generalidadesUrl?: string | null
   precioUnitario?: string | number
   service?: string | number
   servicio?: string | number
@@ -585,6 +587,8 @@ const fetchEnsayos = async () => {
       ramaId: r.ramaId || r.rama_id || r.ramaId_fk || null,
       subramaId: r.subramaId || r.subrama_id || r.subramaId_fk || null
       ,
+      generalidades: r.generalidades || null,
+      generalidadesUrl: r.generalidadesUrl || null,
       tipo: (r.tipo || r.type || r.category || 'principal')
     }))
     // Debug: log mapped ensayos with their id fields to inspect why match occurs
@@ -1283,6 +1287,8 @@ const getGeneralPdfUrl = (p: any) => {
   if (p.id) return `${API_BASE}/api/ensayos/${p.id}/generalidades.pdf`
   return ''
 }
+
+const hasGeneralidades = (p: Programa) => Boolean(p.generalidades || p.generalidadesUrl)
 
 const openGeneralModal = async (programa: Programa) => {
   currentGeneralPrograma.value = programa
