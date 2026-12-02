@@ -902,6 +902,47 @@ const isFormValid = computed(() => {
   return true
 })
 
+const buildEnsayoPayload = (): Record<string, unknown> => {
+  const form = createEditForm.value
+  const fechaInicioEnsayo = String(form.fechaInicio || '')
+  const parsedDate = fechaInicioEnsayo ? new Date(`${fechaInicioEnsayo}T00:00:00`) : null
+  const anio = form.anio || (parsedDate && !isNaN(parsedDate.getTime())
+    ? parsedDate.getFullYear()
+    : new Date().getFullYear())
+
+  return {
+    ciclo: String(form.ciclo || '').trim(),
+    descripcion: String(form.descripcion || '').trim(),
+    codigo: String(form.codigo || '').trim(),
+    areaId: form.areaId || null,
+    subareaId: form.subareaId || null,
+    ramaId: form.ramaId || null,
+    subramaId: form.subramaId || null,
+    inscripcionInicio: form.inscripcionInicio || null,
+    inscripcionFin: form.inscripcionFin || null,
+    fechaInicioEnsayo: fechaInicioEnsayo || null,
+    fechaDetalle: form.fechaDetalle || null,
+    disponible: form.disponible !== false,
+    tipo: form.tipo || 'principal',
+    nacionalidad: form.ramaId ? 'mexico' : form.nacionalidad || 'mexico',
+    anio
+  }
+}
+
+const getApiErrorMessage = async (resp: Response): Promise<string> => {
+  const responseText = await resp.text()
+  if (responseText) {
+    try {
+      const body = JSON.parse(responseText)
+      if (body.message) return body.message
+      if (body.error) return body.error
+    } catch {
+      return responseText
+    }
+  }
+  return `Error del servidor (HTTP ${resp.status})`
+}
+
 const openCreateModal = () => {
   createEditForm.value = { ciclo: '', descripcion: '', codigo: '', areaId: null, subareaId: null, ramaId: null, subramaId: null, inscripcionInicio: '', inscripcionFin: '', fechaInicio: '', fechaDetalle: '', disponible: true, tipo: 'principal', nacionalidad: 'mexico' }
   resetPdfState(); showCreateModal.value = true; showEditModal.value = false; editingEnsayoId.value = null
@@ -937,29 +978,22 @@ const submitForm = async () => {
     const token = getAuthToken()
     let targetId: string | number | null = null
     if (showCreateModal.value) {
-      const payload: Record<string, any> = { ...createEditForm.value }
-      if (!payload.anio) { if (payload.fechaInicio) { const d = new Date(payload.fechaInicio); if (!isNaN(d.getTime())) payload.anio = d.getFullYear() } if (!payload.anio) payload.anio = new Date().getFullYear() }
-      if (payload.fechaInicio) { payload.fechaInicioEnsayo = payload.fechaInicio; delete payload.fechaInicio }
-      if (payload.ramaId) payload.nacionalidad = 'mexico'; else payload.nacionalidad = payload.nacionalidad || 'mexico'
+      const payload = buildEnsayoPayload()
       if (token) {
         const resp = await fetch(`${API_BASE}/api/ensayos`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(payload) })
+        if (!resp.ok) throw new Error(await getApiErrorMessage(resp))
         const respBody = await resp.json().catch(() => ({}))
-        if (!resp.ok) throw new Error(respBody.message || JSON.stringify(respBody) || 'Error del servidor')
         targetId = respBody.id || respBody.data?.id || null
       } else { ensayos.value.push({ id: Date.now(), ...(payload as any) }) }
       if (pdfFile.value && targetId) { try { await uploadPdfForEnsayo(targetId) } catch (e: any) { showToast(e?.message || 'El ensayo se creó pero el PDF no se pudo subir', 'warning', 'PDF') } }
       if (token) await fetchEnsayosFromApi()
       showToast('Ensayo creado correctamente', 'success', 'Creado')
     } else if (showEditModal.value && editingEnsayoId.value) {
-      const payload: Record<string, any> = { ...createEditForm.value }
-      if (!payload.anio) { if (payload.fechaInicio) { const d = new Date(payload.fechaInicio); if (!isNaN(d.getTime())) payload.anio = d.getFullYear() } if (!payload.anio) payload.anio = new Date().getFullYear() }
-      if (payload.fechaInicio) { payload.fechaInicioEnsayo = payload.fechaInicio; delete payload.fechaInicio }
-      if (payload.ramaId) payload.nacionalidad = 'mexico'; else payload.nacionalidad = payload.nacionalidad || 'mexico'
+      const payload = buildEnsayoPayload()
       targetId = editingEnsayoId.value
       if (token) {
         const resp = await fetch(`${API_BASE}/api/ensayos/${editingEnsayoId.value}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(payload) })
-        const respBody = await resp.json().catch(() => ({}))
-        if (!resp.ok) throw new Error(respBody.message || JSON.stringify(respBody) || 'Error del servidor')
+        if (!resp.ok) throw new Error(await getApiErrorMessage(resp))
       } else { const idx = ensayos.value.findIndex(e => ((e as any).backendId || e.id) === editingEnsayoId.value); if (idx !== -1) ensayos.value[idx] = { ...ensayos.value[idx], ...(payload as any) } }
       if (pdfFile.value && targetId) { try { await uploadPdfForEnsayo(targetId) } catch (e: any) { showToast(e?.message || 'El ensayo se actualizó pero el PDF no se pudo subir', 'warning', 'PDF') } }
       if (token) await fetchEnsayosFromApi()
