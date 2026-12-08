@@ -344,7 +344,7 @@
                 </div>
 
                 <div class="config-field mt-2">
-                  <label class="field-label">Archivo PDF (se agrega automáticamente al seleccionarlo)</label>
+                  <label class="field-label">Archivo PDF (máx. 50 MB; se agrega automáticamente al seleccionarlo)</label>
                   <div style="display:flex;gap:0.6rem;align-items:center;">
                     <input type="file" accept="application/pdf" :disabled="addingPrograma" @change="onProgramPdfChange" />
                     <span v-if="addingPrograma" class="field-hint" style="margin:0;">
@@ -1257,12 +1257,18 @@ const deleteCarouselItem = async (id: number) => {
 // ============================================================
 const programFile = ref<File | null>(null)
 const programForm = reactive({ title: '', description: '', year: new Date().getFullYear(), type: 'programa_anual_mexico' })
+const MAX_PROGRAM_FILE_BYTES = 50 * 1024 * 1024
 
 const onProgramPdfChange = async (e: Event) => {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0] ?? null
   if (!file) { programFile.value = null; return }
   if (file.type !== 'application/pdf') { showToast('Selecciona un PDF', 'warning'); input.value = ''; return }
+  if (file.size > MAX_PROGRAM_FILE_BYTES) {
+    showToast('El PDF excede el tamaño máximo de 50 MB', 'warning')
+    input.value = ''
+    return
+  }
   programFile.value = file
 
   // Subir/Agregar automáticamente
@@ -1279,60 +1285,52 @@ const onProgramPdfChange = async (e: Event) => {
 
 const addPrograma = async () => {
   if (!programFile.value) { showToast('Selecciona un archivo PDF', 'warning'); return }
-  // leer como data URL
-  const read = () => new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result))
-    reader.onerror = reject
-    reader.readAsDataURL(programFile.value as File)
-  })
   try {
-    const dataUrl = await read()
-    // Enviar al backend
-    try {
-      const resp = await fetch(buildUrl('programas'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders() },
-        body: JSON.stringify({
-          title: programForm.title || programFile.value.name,
-          description: programForm.description,
-          year: programForm.year,
-          type: programForm.type,
-          fileName: programFile.value.name,
-          dataUrl
-        })
-      })
-      if (!resp.ok) { throw new Error('Error subiendo programa') }
-      const body = await resp.json()
-      if (!body.ok) throw new Error(body.error || 'Error en respuesta')
-      const created = body.data
-      if (!(config as any).servicios) (config as any).servicios = {}
-      if (!Array.isArray((config as any).servicios.programas)) (config as any).servicios.programas = []
-      ;(config as any).servicios.programas.unshift({
-        id: created.id,
-        title: created.titulo || created.file_name,
-        description: created.descripcion,
-        year: created.anio,
-        type: created.tipo,
-        fileUrl: created.fileUrl || created.file_path,
-        fileName: created.file_name || created.fileName
-      })
+    const file = programFile.value
+    const formData = new FormData()
+    formData.append('file', file, file.name)
+    formData.append('title', programForm.title || file.name)
+    formData.append('description', programForm.description)
+    formData.append('year', String(programForm.year))
+    formData.append('type', programForm.type)
 
-      // limpiar formulario
-      programFile.value = null
-      programForm.title = ''
-      programForm.description = ''
-      programForm.year = new Date().getFullYear()
-      programForm.type = 'programa_anual_mexico'
-
-      showToast('Programa agregado', 'success')
-    } catch (e) {
-      console.error('Error subiendo programa al backend', e)
-      showToast('Error subiendo programa', 'error')
+    const resp = await fetch(buildUrl('programas'), {
+      method: 'POST',
+      headers: authHeaders(),
+      body: formData
+    })
+    const body = await resp.json().catch(() => null)
+    if (!resp.ok) {
+      const message = resp.status === 413
+        ? body?.error || 'El PDF excede el límite permitido por el servidor.'
+        : body?.error || 'Error subiendo programa'
+      throw new Error(message)
     }
+    if (!body?.ok) throw new Error(body?.error || 'Error en respuesta')
+    const created = body.data
+    if (!(config as any).servicios) (config as any).servicios = {}
+    if (!Array.isArray((config as any).servicios.programas)) (config as any).servicios.programas = []
+    ;(config as any).servicios.programas.unshift({
+      id: created.id,
+      title: created.titulo || created.file_name,
+      description: created.descripcion,
+      year: created.anio,
+      type: created.tipo,
+      fileUrl: created.fileUrl || created.file_path,
+      fileName: created.file_name || created.fileName
+    })
+
+    // limpiar formulario
+    programFile.value = null
+    programForm.title = ''
+    programForm.description = ''
+    programForm.year = new Date().getFullYear()
+    programForm.type = 'programa_anual_mexico'
+
+    showToast('Programa agregado', 'success')
   } catch (e) {
-    console.error('Error agregando programa', e)
-    showToast('Error al agregar programa', 'error')
+    console.error('Error subiendo programa al backend', e)
+    showToast(e instanceof Error ? e.message : 'Error subiendo programa', 'error')
   }
 }
 
