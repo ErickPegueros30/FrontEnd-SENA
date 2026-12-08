@@ -1294,9 +1294,12 @@ const addPrograma = async () => {
     formData.append('year', String(programForm.year))
     formData.append('type', programForm.type)
 
+    const headers = new Headers()
+    const auth = authHeaders()
+    if ('Authorization' in auth && auth.Authorization) headers.set('Authorization', auth.Authorization)
     const resp = await fetch(buildUrl('programas'), {
       method: 'POST',
-      headers: authHeaders(),
+      headers,
       body: formData
     })
     const body = await resp.json().catch(() => null)
