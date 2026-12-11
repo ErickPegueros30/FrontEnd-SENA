@@ -4,7 +4,7 @@
     class="pdf-thumb"
     :style="{ height: (height || 150) + 'px' }"
     role="button"
-    :title="title || 'Ver PDF'"
+    :title="title || 'Abrir PDF en vista previa'"
     @click="open"
   >
     <canvas ref="canvasEl" class="pdf-thumb-canvas" v-show="rendered"></canvas>
@@ -23,9 +23,6 @@
         <div class="pdf-modal-head">
           <strong class="pdf-modal-title">{{ title || 'Documento PDF' }}</strong>
           <div class="pdf-modal-actions">
-            <a :href="modalSrc" target="_blank" rel="noopener" class="pdf-modal-btn" title="Abrir en pestaña">
-              <i class="bi bi-box-arrow-up-right"></i>
-            </a>
             <button class="pdf-modal-btn" @click="close" title="Cerrar">
               <i class="bi bi-x-lg"></i>
             </button>

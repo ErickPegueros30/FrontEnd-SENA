@@ -24,7 +24,10 @@ RUN printf '%s\n' \
   '    server_name _;' \
   '    root /usr/share/nginx/html;' \
   '    index index.html;' \
-  '    location ~ \.mjs$ { types { application/javascript mjs; } }' \
+  '    location ~* \.mjs$ {' \
+  '        default_type application/javascript;' \
+  '        try_files $uri =404;' \
+  '    }' \
   '    location / { try_files $uri $uri/ /index.html; }' \
   '}' > /etc/nginx/conf.d/default.conf
 EXPOSE 80

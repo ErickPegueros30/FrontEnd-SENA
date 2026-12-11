@@ -395,7 +395,7 @@
                             <div style="font-weight:700;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.title || 'Sin título' }}</div>
                             <div style="color:var(--sena-muted);font-size:0.9rem">{{ p.type }} · {{ p.year }}</div>
                           </div>
-                          <a :href="resolveUploadUrl(p.fileUrl)" target="_blank" class="pdf-link" style="margin-left:8px">Abrir PDF</a>
+                          <span class="field-hint" style="margin-left:8px">Haz clic en la portada para abrir el PDF</span>
                         </div>
                         <div style="margin-top:8px;color:var(--sena-muted);font-size:0.92rem;line-height:1.2;max-height:4.2em;overflow:hidden">{{ p.description }}</div>
                       </template>
